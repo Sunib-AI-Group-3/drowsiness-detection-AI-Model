@@ -1,5 +1,3 @@
-# VigilAI — Dual-Model Real-Time Drowsiness Detection Web App
-
 Full-stack drowsiness monitoring system connecting the **Dark Glassmorphism React HUD (`Frontend/`)** directly to the **Dual-Model AI Inference Engine (`based_model/` + `backend/`)**:
 - **Eye Model (`fif_model_eyes.keras`)**: Aligned 224×224 eye CNN classifying left/right eye openness (`OPEN`, `DROOPY`, `CLOSED`) with low-light gamma boost and Sobel/std occlusion validation.
 - **Face Mesh Model (`dav_my_model.keras`)**: YuNet multi-face tracking + MediaPipe 468-point Face Landmarker tessellation fed into a 145×145 facial fatigue classifier.
