@@ -1,0 +1,22 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+backend/data/
+
+# Auto-downloaded & cached runtime model artifacts
+based_model/converted_models/
+based_model/face_detection_yunet_2023mar.onnx
+based_model/face_landmarker.task
+
+# Frontend
+Frontend/node_modules/
+Frontend/dist/
+Frontend/.env
+Frontend/.env.local
+Frontend/.env.*.local
+
+# OS / Editor
+.DS_Store
+Thumbs.db

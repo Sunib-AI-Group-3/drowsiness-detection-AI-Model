@@ -1,4 +1,4 @@
-import { AlertTriangle, Eye, ScanFace, ShieldCheck, ShieldAlert, Timer } from 'lucide-react';
+import { AlertTriangle, Eye, ScanFace, ShieldAlert, ShieldCheck, Timer } from 'lucide-react';
 import type { DrowsinessState } from '@/hooks/useDrowsinessEngine';
 import { STATUS_THEMES } from '@/lib/statusTheme';
 
@@ -14,14 +14,26 @@ export function TelemetryStack({ state }: Props) {
   const dash = (score / 100) * circumference;
 
   const failsafeActive = state.failsafe === 'ACTIVE (NORMAL)';
-  const failsafeIcon = failsafeActive ? ShieldCheck : ShieldAlert;
-  const failsafeColor = failsafeActive ? '#10B981' : state.failsafe === 'PAUSED (LOOKING AWAY)' ? '#22D3EE' : '#F59E0B';
+  const failsafeColor = failsafeActive
+    ? '#10B981'
+    : state.failsafe === 'PAUSED (LOOKING AWAY)'
+      ? '#22D3EE'
+      : '#F59E0B';
 
   const timerItems = [
     { label: 'Bilateral Closure', value: state.bilateralTimer, threshold: ' / 2.5s', color: '#EF4444' },
     { label: 'Unilateral Closure', value: state.unilateralTimer, threshold: 's', color: '#F59E0B' },
     { label: 'Droopy Duration', value: state.droopyTimer, threshold: 's', color: '#F97316' },
   ];
+
+  const fusionSummary =
+    state.activeModel === 'EYE'
+      ? 'Adaptive Takeover: 100% Eye CNN'
+      : state.activeModel === 'FACE'
+        ? 'Adaptive Takeover: 100% Face Mesh'
+        : state.activeModel === 'NONE'
+          ? 'Awaiting Active Face & Eye Signal'
+          : 'Adaptive Fusion: 55% Eye + 45% Face';
 
   return (
     <div className="flex flex-col gap-4">
@@ -48,10 +60,18 @@ export function TelemetryStack({ state }: Props) {
             )}
           </div>
           <div className="min-w-0">
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Current Status</div>
-            <div className="truncate text-xl font-bold tracking-tight transition-colors duration-500" style={{ color: theme.glow }}>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">
+              Current Status
+            </div>
+            <div
+              className="truncate text-xl font-bold tracking-tight transition-colors duration-500"
+              style={{ color: theme.glow }}
+            >
               {state.status}
             </div>
+            {state.rawStatus && state.rawStatus !== state.status && (
+              <div className="mono mt-0.5 truncate text-[10px] text-slate-400">{state.rawStatus}</div>
+            )}
           </div>
         </div>
       </div>
@@ -62,7 +82,10 @@ export function TelemetryStack({ state }: Props) {
           <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90">
             <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="9" />
             <circle
-              cx="60" cy="60" r="52" fill="none"
+              cx="60"
+              cy="60"
+              r="52"
+              fill="none"
               stroke={theme.glow}
               strokeWidth="9"
               strokeLinecap="round"
@@ -76,11 +99,14 @@ export function TelemetryStack({ state }: Props) {
             <span className="text-[9px] uppercase tracking-widest text-slate-500">Combined</span>
           </div>
         </div>
-        <div>
-          <div className="text-sm font-semibold text-white">Drowsiness Gauge</div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Sensor Fusion: <span className="mono text-slate-200">60% Eye</span> + <span className="mono text-slate-200">40% Face</span>
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-white">Drowsiness Gauge</span>
+            <span className="mono rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] text-slate-300">
+              {state.activeModel}
+            </span>
+          </div>
+          <p className="mt-1 text-xs leading-relaxed text-slate-400">{fusionSummary}</p>
           <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
             <div
               className={`h-full rounded-full bg-gradient-to-r ${theme.barFrom} ${theme.barTo} transition-all duration-300`}
@@ -97,9 +123,14 @@ export function TelemetryStack({ state }: Props) {
             <Eye className="h-3.5 w-3.5 text-sky-400" />
             Eye Model (CNN)
           </div>
-          <div className="mono mt-2 text-2xl font-semibold text-white">{state.eyeScore.toFixed(0)}%</div>
+          <div className="mono mt-2 text-2xl font-semibold text-white">
+            {state.eyeAvailable ? `${state.eyeScore.toFixed(0)}%` : '--'}
+          </div>
           <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-sky-400 transition-all duration-300" style={{ width: `${state.eyeScore}%` }} />
+            <div
+              className="h-full rounded-full bg-sky-400 transition-all duration-300"
+              style={{ width: `${state.eyeAvailable ? state.eyeScore : 0}%` }}
+            />
           </div>
           <span className="mono mt-3 inline-block rounded-md border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[11px] font-semibold text-sky-300">
             {state.eyePattern}
@@ -110,12 +141,17 @@ export function TelemetryStack({ state }: Props) {
             <ScanFace className="h-3.5 w-3.5 text-violet-400" />
             Face Mesh Model
           </div>
-          <div className="mono mt-2 text-2xl font-semibold text-white">{state.faceScore.toFixed(0)}%</div>
+          <div className="mono mt-2 text-2xl font-semibold text-white">
+            {state.faceAvailable ? `${state.faceScore.toFixed(0)}%` : '--'}
+          </div>
           <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full bg-violet-400 transition-all duration-300" style={{ width: `${state.faceScore}%` }} />
+            <div
+              className="h-full rounded-full bg-violet-400 transition-all duration-300"
+              style={{ width: `${state.faceAvailable ? state.faceScore : 0}%` }}
+            />
           </div>
           <span className="mono mt-3 inline-block rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-semibold text-violet-300">
-            HEAD {state.faces > 0 ? 'TRACKED' : 'LOST'}
+            {state.faces > 0 ? (state.hasMesh ? 'MESH 468' : 'HEAD TRACKED') : 'HEAD LOST'}
           </span>
         </div>
       </div>
@@ -128,7 +164,10 @@ export function TelemetryStack({ state }: Props) {
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           {timerItems.map((t) => (
-            <div key={t.label} className="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-center">
+            <div
+              key={t.label}
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-2 text-center"
+            >
               <div className="mono text-base font-semibold" style={{ color: t.color }}>
                 {t.value.toFixed(1)}
                 <span className="text-[10px] text-slate-500">{t.threshold}</span>
@@ -141,7 +180,9 @@ export function TelemetryStack({ state }: Props) {
           <span className="text-[11px] text-slate-400">Abnormal Episodes (30s window)</span>
           <span
             className={`mono rounded-md border px-2 py-0.5 text-xs font-semibold ${
-              state.episodes > 0 ? 'border-red-500/40 bg-red-500/15 text-red-300' : 'border-white/10 bg-white/[0.04] text-slate-400'
+              state.episodes > 0
+                ? 'border-red-500/40 bg-red-500/15 text-red-300'
+                : 'border-white/10 bg-white/[0.04] text-slate-400'
             }`}
           >
             {state.episodes} / 3
@@ -163,14 +204,15 @@ export function TelemetryStack({ state }: Props) {
               {state.failsafe}
             </span>
           </div>
-          {(state.failsafe === 'FILTERING (TIMER)' || state.recoveryProgress > 0) && state.recoveryProgress < 100 && (
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
-                style={{ width: `${state.recoveryProgress}%` }}
-              />
-            </div>
-          )}
+          {(state.failsafe === 'FILTERING (TIMER)' || state.recoveryProgress > 0) &&
+            state.recoveryProgress < 100 && (
+              <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-200"
+                  style={{ width: `${state.recoveryProgress}%` }}
+                />
+              </div>
+            )}
         </div>
       </div>
     </div>
