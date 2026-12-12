@@ -1,0 +1,38 @@
+diff --git a/node_modules/react-native-vision-camera-resizer/android/src/main/shaders/Resizer.comp b/node_modules/react-native-vision-camera-resizer/android/src/main/shaders/Resizer.comp
+index 1111111..2222222 100644
+--- a/node_modules/react-native-vision-camera-resizer/android/src/main/shaders/Resizer.comp
++++ b/node_modules/react-native-vision-camera-resizer/android/src/main/shaders/Resizer.comp
+@@ -97,27 +97,25 @@ vec2 outputToInputCoordinate(uvec2 gid) {
+       return vec2(-1.0);
+   }
+ 
+-  // Map output -> input by undoing rotation before undoing mirroring.
+-  // Mirroring is relative to the already-rotated, upright presentation.
+-  int inverseRotation = (360 - normalizedRotation) % 360;
++  // Map output -> input by undoing mirroring in upright space first, then rotating
++  // into the raw sensor buffer orientation (matching Android CameraX rotationDegrees).
++  if (pushConstants.isMirrored == 1u) {
++    coordinate.x = 1.0 - coordinate.x;
++  }
+ 
+-  switch (inverseRotation) {
++  switch (normalizedRotation) {
+     case 90:
+       coordinate = vec2(1.0 - coordinate.y, coordinate.x);
+       break;
+     case 180:
+       coordinate = vec2(1.0 - coordinate.x, 1.0 - coordinate.y);
+       break;
+     case 270:
+       coordinate = vec2(coordinate.y, 1.0 - coordinate.x);
+       break;
+     default:
+       break;
+   }
+-
+-  if (pushConstants.isMirrored == 1u) {
+-    coordinate.x = 1.0 - coordinate.x;
+-  }
+ 
+   return coordinate;
+ }
